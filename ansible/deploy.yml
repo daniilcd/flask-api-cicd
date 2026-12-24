@@ -1,0 +1,28 @@
+---
+- name: Deploy Flask application
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Check connection
+      ansible.builtin.ping:
+
+    - name: Deploy Docker image
+      ansible.builtin.command:
+        argv:
+          - sudo
+          - -n
+          - /usr/local/sbin/deploy-flask
+        stdin: |
+          {{ lookup('env', 'GITHUB_SHA') }}
+          {{ lookup('env', 'GHCR_TOKEN') }}
+      no_log: true
+
+    - name: Check application health
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8081/health
+        status_code: 200
+      register: health
+      until: health.status == 200
+      retries: 5
+      delay: 3
